@@ -9,29 +9,39 @@ on:
     - cron: "*/10 * * * *"
   workflow_dispatch:
 
-# A backed-up schedule shouldn't pile up overlapping pings — a run already
-# in progress is enough, so newly queued ones replace anything waiting.
-concurrency:
-  group: keep-render-alive
-  cancel-in-progress: false
-
 jobs:
   ping:
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    strategy:
+      # All three services are deployed from this one monorepo, but they sleep
+      # independently — each needs its own ping. fail-fast is off so a single
+      # service being down doesn't cancel the pings keeping the others awake.
+      fail-fast: false
+      matrix:
+        include:
+          - name: frontend
+            secret: RENDER_KEEP_ALIVE_URL
+          - name: backend
+            secret: RENDER_KEEP_ALIVE_URL_BACKEND
+          - name: ai-service
+            secret: RENDER_KEEP_ALIVE_URL_AI
     steps:
-      - name: Ping Render health endpoint
+      - name: Ping ${{ matrix.name }}
         env:
-          RENDER_KEEP_ALIVE_URL: ${{ secrets.RENDER_KEEP_ALIVE_URL }}
+          TARGET_URL: ${{ secrets[matrix.secret] }}
         run: |
-          if [ -z "$RENDER_KEEP_ALIVE_URL" ]; then
-            echo "RENDER_KEEP_ALIVE_URL secret is not set." >&2
-            echo "Add it under Settings -> Secrets and variables -> Actions." >&2
-            exit 1
+          # An unset secret is a deliberate opt-out, not an error: Render's
+          # free tier bills instance-hours account-wide, so keeping all three
+          # services awake around the clock can exceed the monthly allowance.
+          # Create only the secrets for the services you want kept warm.
+          if [ -z "$TARGET_URL" ]; then
+            echo "${{ matrix.secret }} is not set — skipping ${{ matrix.name }}."
+            exit 0
           fi
 
           # --fail turns a 4xx/5xx into a non-zero exit so the job actually
           # goes red instead of silently "succeeding" on an error page.
           # --silent hides the progress meter; --show-error keeps real errors
           # visible despite it. --max-time caps a cold start that never wakes.
-          curl --fail --silent --show-error --max-time 20 "$RENDER_KEEP_ALIVE_URL"
+          curl --fail --silent --show-error --max-time 20 "$TARGET_URL"
