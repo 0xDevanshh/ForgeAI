@@ -1,0 +1,37 @@
+name: Keep Render Alive
+
+on:
+  schedule:
+    # Every 10 minutes. GitHub only runs scheduled workflows from the
+    # repository's default branch, and queues them on a best-effort basis —
+    # under load a run can be delayed by several minutes or skipped, so this
+    # is a cost-free way to reduce cold starts, not a hard guarantee.
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+# A backed-up schedule shouldn't pile up overlapping pings — a run already
+# in progress is enough, so newly queued ones replace anything waiting.
+concurrency:
+  group: keep-render-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping Render health endpoint
+        env:
+          RENDER_KEEP_ALIVE_URL: ${{ secrets.RENDER_KEEP_ALIVE_URL }}
+        run: |
+          if [ -z "$RENDER_KEEP_ALIVE_URL" ]; then
+            echo "RENDER_KEEP_ALIVE_URL secret is not set." >&2
+            echo "Add it under Settings -> Secrets and variables -> Actions." >&2
+            exit 1
+          fi
+
+          # --fail turns a 4xx/5xx into a non-zero exit so the job actually
+          # goes red instead of silently "succeeding" on an error page.
+          # --silent hides the progress meter; --show-error keeps real errors
+          # visible despite it. --max-time caps a cold start that never wakes.
+          curl --fail --silent --show-error --max-time 20 "$RENDER_KEEP_ALIVE_URL"
