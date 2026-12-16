@@ -1,0 +1,132 @@
+{
+  "measured_at": "2026-12-08T10:47:12.922647+00:00",
+  "repo": "0xDevanshh/ForgeAI",
+  "commit": "beeb4f0",
+  "repo_size": {
+    "source_files": 166,
+    "source_loc": 12883,
+    "analyzer_file_count": 197,
+    "chunks": 545
+  },
+  "embedding_model_load_s": 3.06103108311072,
+  "stats": {
+    "total_s": {
+      "n": 10,
+      "median": 10.230714853969403,
+      "p95": 11.224933916935697,
+      "min": 8.798112458083779,
+      "max": 11.224933916935697
+    },
+    "clone_parse_chunk_s": {
+      "n": 10,
+      "median": 2.739833042025566,
+      "p95": 3.5296080000698566,
+      "min": 2.5296044580172747,
+      "max": 3.5296080000698566
+    },
+    "embed_s": {
+      "n": 10,
+      "median": 6.861209332942963,
+      "p95": 8.178583416854963,
+      "min": 5.803050791844726,
+      "max": 8.178583416854963
+    },
+    "upsert_s": {
+      "n": 10,
+      "median": 0.39427639613859355,
+      "p95": 0.4223744999617338,
+      "min": 0.3797636248636991,
+      "max": 0.4223744999617338
+    }
+  },
+  "runs": [
+    {
+      "clone_parse_chunk_s": 2.8339751670137048,
+      "embed_s": 7.049286500085145,
+      "upsert_s": 0.3797636248636991,
+      "total_s": 10.263025291962549,
+      "file_count": 197,
+      "chunk_count": 545
+    },
+    {
+      "clone_parse_chunk_s": 3.033586542122066,
+      "embed_s": 7.288049332797527,
+      "upsert_s": 0.4047335002105683,
+      "total_s": 10.726369375130162,
+      "file_count": 197,
+      "chunk_count": 545
+    },
+    {
+      "clone_parse_chunk_s": 2.732882709009573,
+      "embed_s": 6.84937125002034,
+      "upsert_s": 0.38759108283557,
+      "total_s": 9.969845041865483,
+      "file_count": 197,
+      "chunk_count": 545
+    },
+    {
+      "clone_parse_chunk_s": 3.5296080000698566,
+      "embed_s": 6.709509124979377,
+      "upsert_s": 0.3936928331386298,
+      "total_s": 10.632809958187863,
+      "file_count": 197,
+      "chunk_count": 545
+    },
+    {
+      "clone_parse_chunk_s": 3.116991665912792,
+      "embed_s": 6.65903825010173,
+      "upsert_s": 0.4223744999617338,
+      "total_s": 10.198404415976256,
+      "file_count": 197,
+      "chunk_count": 545
+    },
+    {
+      "clone_parse_chunk_s": 2.6437051249668,
+      "embed_s": 8.178583416854963,
+      "upsert_s": 0.4026453751139343,
+      "total_s": 11.224933916935697,
+      "file_count": 197,
+      "chunk_count": 545
+    },
+    {
+      "clone_parse_chunk_s": 2.7467833750415593,
+      "embed_s": 7.213503333041444,
+      "upsert_s": 0.40957820788025856,
+      "total_s": 10.369864915963262,
+      "file_count": 197,
+      "chunk_count": 545
+    },
+    {
+      "clone_parse_chunk_s": 2.6110788751393557,
+      "embed_s": 5.803050791844726,
+      "upsert_s": 0.38398279109969735,
+      "total_s": 8.798112458083779,
+      "file_count": 197,
+      "chunk_count": 545
+    },
+    {
+      "clone_parse_chunk_s": 2.5296044580172747,
+      "embed_s": 6.320246457820758,
+      "upsert_s": 0.39045841712504625,
+      "total_s": 9.24030933296308,
+      "file_count": 197,
+      "chunk_count": 545
+    },
+    {
+      "clone_parse_chunk_s": 2.6495202090591192,
+      "embed_s": 6.873047415865585,
+      "upsert_s": 0.3948599591385573,
+      "total_s": 9.917427584063262,
+      "file_count": 197,
+      "chunk_count": 545
+    }
+  ],
+  "qdrant": "http://localhost:6333",
+  "machine": {
+    "platform": "macOS-26.5.1-arm64-arm-64bit",
+    "cpu": "Apple M4",
+    "cpu_cores": 10,
+    "memory_gb": 16.0,
+    "python": "3.11.15"
+  }
+}

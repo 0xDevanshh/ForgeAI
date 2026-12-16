@@ -1,0 +1,32 @@
+{
+  "measured_at": "2026-12-08T10:39:29.065931+00:00",
+  "summary": {
+    "repos_total": 1,
+    "repos_indexed_completed": 1,
+    "files_in_completed_repos": 191,
+    "chunks_in_completed_repos_postgres": 539,
+    "vectors_in_qdrant_repo_collections": 0,
+    "qdrant_collections": {}
+  },
+  "postgres": {
+    "repo_status_counts": {
+      "COMPLETED": 1
+    },
+    "repos": [
+      {
+        "id": "7166c6ef-23d9-4216-8e9c-8387dfc34b45",
+        "fullName": "0xDevanshh/ForgeAI",
+        "status": "COMPLETED",
+        "fileCount": 191,
+        "languages": "{\"CSS\": 1, \"Shell\": 1, \"Python\": 39, \"JavaScript\": 2, \"TypeScript\": 121}",
+        "chunk_count": 539,
+        "qdrant_vectors": null
+      }
+    ],
+    "users": 4,
+    "chat_sessions": 1,
+    "messages": 11,
+    "assistant_messages": 4,
+    "index_jobs": 1
+  }
+}

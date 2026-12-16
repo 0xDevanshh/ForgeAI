@@ -1,0 +1,39 @@
+{
+  "measured_at": "2026-12-08T10:49:26.243970+00:00",
+  "collection_points": 545,
+  "queries": 21,
+  "repeats_per_query": 20,
+  "top_k": 8,
+  "score_threshold": 0.3,
+  "qdrant": "http://localhost:6333",
+  "stats": {
+    "qdrant_only_ms": {
+      "n": 420,
+      "median": 3.0980624724179506,
+      "p95": 6.168333115056157,
+      "min": 1.9380829762667418,
+      "max": 13.801374938338995
+    },
+    "embed_query_ms": {
+      "n": 420,
+      "median": 8.677041856572032,
+      "p95": 20.633500069379807,
+      "min": 5.457540974020958,
+      "max": 52.251458866521716
+    },
+    "search_codebase_ms": {
+      "n": 420,
+      "median": 15.025729546323419,
+      "p95": 32.842874992638826,
+      "min": 10.006957920268178,
+      "max": 66.86266604810953
+    }
+  },
+  "machine": {
+    "platform": "macOS-26.5.1-arm64-arm-64bit",
+    "cpu": "Apple M4",
+    "cpu_cores": 10,
+    "memory_gb": 16.0,
+    "python": "3.11.15"
+  }
+}
