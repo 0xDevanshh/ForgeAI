@@ -4,7 +4,7 @@ AI Codebase Copilot is a monorepo for a tool that lets developers ask natural-la
 questions about a codebase and get grounded, citation-backed answers. A Next.js web app
 provides the chat UI, an Express backend handles auth, sessions, and orchestration, and a
 Python FastAPI service performs embeddings, retrieval (via Qdrant), and LLM calls (via
-Claude). Postgres stores relational data (users, repos, conversations) and Redis is used
+Groq). Postgres stores relational data (users, repos, conversations) and Redis is used
 for caching and lightweight job/session state.
 
 ## Architecture
@@ -43,8 +43,8 @@ for caching and lightweight job/session state.
                                               │
                                               ▼
                                     ┌────────────────┐
-                                    │ Anthropic API   │
-                                    │ (Claude)        │
+                                    │ Groq API        │
+                                    │ (gpt-oss)       │
                                     └────────────────┘
 
      packages/shared-types — TS interfaces shared between web and node-backend

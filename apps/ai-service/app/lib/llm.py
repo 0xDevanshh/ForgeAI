@@ -1,26 +1,28 @@
-from langchain_anthropic import ChatAnthropic
+from langchain_groq import ChatGroq
+from pydantic import SecretStr
 
-from app.config import agent_models
+from app.config import agent_models, settings
 
-_llm_cache: dict[str, ChatAnthropic] = {}
+_llm_cache: dict[str, ChatGroq] = {}
 
-# Claude 5 models reject non-default sampling parameters — a `temperature` of
-# 0.2 returns `400 temperature is deprecated for this model`, which surfaced as
-# a 500 on every query. Behaviour is steered by the agent prompts instead.
-#
-# max_tokens also has to cover *thinking*, not just the answer: adaptive
-# thinking is on by default on these models and shares this budget, so the
-# previous 4096 would truncate longer answers mid-response. 16000 is the
-# recommended ceiling for non-streaming calls (beyond that, HTTP timeouts
-# become the constraint and the call should stream instead).
-MAX_TOKENS = 16000
+# Low temperature: answers should stick to the retrieved code, not vary
+# creatively between runs (and the reviewer's verdicts should be repeatable).
+TEMPERATURE = 0.2
+
+# Covers the answer *and* the model's reasoning tokens — the gpt-oss models
+# reason before answering and both count against this budget, so too small a
+# value truncates longer answers (documentation especially) mid-response.
+MAX_TOKENS = 8192
 
 
-def get_llm(agent_name: str) -> ChatAnthropic:
+def get_llm(agent_name: str) -> ChatGroq:
     model_name = getattr(agent_models, agent_name)
     if model_name not in _llm_cache:
-        _llm_cache[model_name] = ChatAnthropic(
+        _llm_cache[model_name] = ChatGroq(
             model=model_name,
+            temperature=TEMPERATURE,
             max_tokens=MAX_TOKENS,
+            # Falls back to the GROQ_API_KEY env var when unset here.
+            api_key=SecretStr(settings.groq_api_key) if settings.groq_api_key else None,
         )
     return _llm_cache[model_name]

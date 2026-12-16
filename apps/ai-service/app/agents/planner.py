@@ -47,7 +47,11 @@ class IntentClassification(BaseModel):
 
 async def planner_node(state: GraphState) -> GraphState:
     llm = get_llm("planner")
-    structured_llm = llm.with_structured_output(IntentClassification)
+    # Groq strict structured outputs: the response is guaranteed to match the
+    # schema (so `intent` can only be one of the four Literal values).
+    structured_llm = llm.with_structured_output(
+        IntentClassification, method="json_schema", strict=True
+    )
 
     result: IntentClassification = await structured_llm.ainvoke(
         [

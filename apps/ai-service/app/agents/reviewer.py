@@ -47,7 +47,7 @@ async def reviewer_node(state: GraphState) -> GraphState:
     ]
 
     llm = get_llm("reviewer")
-    structured_llm = llm.with_structured_output(ReviewVerdict)
+    structured_llm = llm.with_structured_output(ReviewVerdict, method="json_schema", strict=True)
 
     verdict: ReviewVerdict = await structured_llm.ainvoke(messages)
 

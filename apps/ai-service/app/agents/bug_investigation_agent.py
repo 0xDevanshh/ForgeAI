@@ -76,7 +76,7 @@ async def bug_investigation_node(state: GraphState) -> GraphState:
     llm = get_llm("bug_investigation")
     result = await llm.ainvoke(messages)
 
-    # result.content is typed as str | list[str | dict] (Anthropic can return
+    # result.content is typed as str | list[str | dict] (LangChain allows
     # content blocks), but for a plain text response like this it's always a
     # str — normalize defensively rather than assuming the narrower type.
     content = result.content
