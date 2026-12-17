@@ -22,6 +22,14 @@ const rawEnvSchema = z.object({
     .url("GITHUB_CALLBACK_URL must be a valid URL")
     .describe("Must exactly match the callback URL registered on the GitHub OAuth App"),
   FRONTEND_URL: z.string().url("FRONTEND_URL must be a valid URL"),
+  // SameSite for the refresh-token cookie. "strict" is right when the web app
+  // and API share a site (localhost, or app.example.com + api.example.com).
+  // When they are different sites — e.g. two *.onrender.com subdomains, which
+  // the public suffix list makes separate sites — browsers drop a strict/lax
+  // cookie set by a cross-site request, so use "none" there. "none" is always
+  // sent with Secure (HTTPS only); CORS (middleware/security.ts) still rejects
+  // requests from origins outside ALLOWED_ORIGINS.
+  COOKIE_SAMESITE: z.enum(["strict", "lax", "none"]).default("strict"),
   ENCRYPTION_KEY: z
     .string()
     .min(1, "ENCRYPTION_KEY is required")

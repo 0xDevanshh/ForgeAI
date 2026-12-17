@@ -1,15 +1,13 @@
 import { Router } from "express";
 import { callback, connect, disconnect, listRepos } from "../controllers/github.controller";
 import { authenticate } from "../middleware/authenticate";
-import { authenticateNavigation } from "../middleware/authenticateNavigation";
 import { githubCallbackLimiter, githubReposLimiter } from "../middleware/rateLimiter";
 
 // Mounted at /auth/github — account-linking OAuth flow.
 export const githubRouter = Router();
 
-// The browser arrives here by top-level navigation (this 302s to GitHub), so
-// it can't send an Authorization header — see authenticateNavigation.
-githubRouter.get("/connect", authenticateNavigation, connect);
+// Returns the GitHub consent URL; the web app navigates there itself.
+githubRouter.post("/connect", authenticate, connect);
 githubRouter.get("/callback", githubCallbackLimiter, callback);
 githubRouter.post("/disconnect", authenticate, disconnect);
 

@@ -15,8 +15,14 @@ import {
 const GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
 const GITHUB_SCOPES = "repo read:user";
 
-// GET /auth/github/connect — requires authenticate. This links GitHub to an
+// POST /auth/github/connect — requires authenticate. This links GitHub to an
 // already-logged-in account; it is not a "sign in with GitHub" flow.
+//
+// Answers with the GitHub consent URL as JSON instead of a 302: the web app
+// calls this with its Bearer token, then navigates to the URL itself. A
+// top-level navigation straight to this endpoint could only authenticate via
+// the refresh cookie, which browsers refuse to store or send when the web app
+// and API are on different sites (e.g. two *.onrender.com subdomains).
 export async function connect(req: Request, res: Response): Promise<void> {
   if (!req.user) {
     throw new AppError("Unauthorized", 401);
@@ -33,7 +39,7 @@ export async function connect(req: Request, res: Response): Promise<void> {
   authorizeUrl.searchParams.set("scope", GITHUB_SCOPES);
   authorizeUrl.searchParams.set("state", state);
 
-  res.redirect(authorizeUrl.toString());
+  res.status(200).json({ url: authorizeUrl.toString() });
 }
 
 // POST /auth/github/disconnect — requires authenticate. Clears the stored

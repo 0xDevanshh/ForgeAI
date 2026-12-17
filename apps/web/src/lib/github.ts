@@ -1,18 +1,22 @@
-import { apiClient } from "@/lib/api-client";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+import { toast } from "sonner";
+import { apiClient, normalizeApiError } from "@/lib/api-client";
 
 /**
- * Sends the browser to the account-linking flow. This must be a full-page
- * navigation, not an XHR: the endpoint answers with a 302 to GitHub's consent
- * screen, which fetch can't follow cross-origin.
+ * Sends the browser to GitHub's consent screen to link the account.
  *
- * The endpoint authenticates the navigation from the httpOnly refresh cookie
- * (see node-backend middleware/authenticateNavigation.ts), since a top-level
- * navigation can't carry the in-memory access token as a header.
+ * Two steps on purpose: an authenticated API call (Bearer token, like every
+ * other request) fetches the consent URL, then the page navigates to it. A
+ * direct navigation to the API can't carry the in-memory access token, and the
+ * refresh cookie isn't a reliable fallback once the web app and API are on
+ * different sites — browsers may refuse to store or send it.
  */
-export function startGithubConnect(): void {
-  window.location.href = `${API_URL}/auth/github/connect`;
+export async function startGithubConnect(): Promise<void> {
+  try {
+    const { data } = await apiClient.post<{ url: string }>("/auth/github/connect");
+    window.location.assign(data.url);
+  } catch (err) {
+    toast.error(`Couldn't start GitHub connection. ${normalizeApiError(err).message}`);
+  }
 }
 
 export async function disconnectGithub(): Promise<void> {

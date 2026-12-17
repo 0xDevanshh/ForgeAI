@@ -5,10 +5,13 @@ export const REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
 
 // Scoped to /auth since it's only ever needed by the refresh/logout
 // endpoints — no reason to hand it to every route on the API.
+//
+// sameSite comes from COOKIE_SAMESITE (see config/env.ts for when to use
+// which). Browsers reject SameSite=None without Secure, so "none" forces it.
 const baseCookieOptions: CookieOptions = {
   httpOnly: true,
-  secure: env.NODE_ENV === "production",
-  sameSite: "strict",
+  secure: env.NODE_ENV === "production" || env.COOKIE_SAMESITE === "none",
+  sameSite: env.COOKIE_SAMESITE,
   path: "/auth",
 };
 

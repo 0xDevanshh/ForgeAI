@@ -4,7 +4,6 @@ import { setupServer } from "msw/node";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
-import { env } from "../src/config/env";
 import { decrypt, encrypt } from "../src/lib/encryption";
 import { prisma } from "../src/lib/prisma";
 import { redisClient } from "../src/services/redisClient";
@@ -64,9 +63,9 @@ async function signupUser(email: string): Promise<{ accessToken: string; userId:
   return { accessToken: res.body.accessToken as string, userId: res.body.user.id as string };
 }
 
-function extractState(location: string): string {
-  const state = new URL(location).searchParams.get("state");
-  if (!state) throw new Error(`no state param in redirect location: ${location}`);
+function extractState(url: string): string {
+  const state = new URL(url).searchParams.get("state");
+  if (!state) throw new Error(`no state param in consent URL: ${url}`);
   return state;
 }
 
@@ -87,32 +86,28 @@ afterAll(async () => {
 });
 
 describe("GitHub OAuth connect flow", () => {
-  it("sends an unauthenticated /auth/github/connect to sign-in, not to GitHub", async () => {
-    const res = await request(app).get("/auth/github/connect");
+  it("rejects an unauthenticated connect request without a consent URL", async () => {
+    const res = await request(app).post("/auth/github/connect");
 
-    // The browser reaches this by top-level navigation, so authenticateNavigation
-    // answers with a redirect rather than a JSON 401 that would render as raw
-    // text in the address bar.
-    expect(res.status).toBe(302);
-    // Asserting the destination, not just the status: a bare 302 check would
-    // still pass if an anonymous visitor were handed GitHub's consent screen.
-    expect(res.headers.location).toBe(`${env.FRONTEND_URL}/login`);
-    expect(res.headers.location).not.toContain("github.com");
+    expect(res.status).toBe(401);
+    // Asserting the body too: an anonymous caller must never be handed
+    // GitHub's consent URL (and with it a state bound to someone's account).
+    expect(res.body.url).toBeUndefined();
   });
 
-  it("redirects to github.com with a valid state param stored in Redis", async () => {
-    const email = uniqueEmail("connect-redirect");
+  it("returns a github.com consent URL with a valid state param stored in Redis", async () => {
+    const email = uniqueEmail("connect-url");
     testEmails.push(email);
     const { accessToken } = await signupUser(email);
 
-    const res = await request(app).get("/auth/github/connect").set("Authorization", `Bearer ${accessToken}`);
+    const res = await request(app).post("/auth/github/connect").set("Authorization", `Bearer ${accessToken}`);
 
-    expect(res.status).toBe(302);
-    const location = new URL(res.headers.location as string);
-    expect(location.host).toBe("github.com");
-    expect(location.pathname).toBe("/login/oauth/authorize");
+    expect(res.status).toBe(200);
+    const consentUrl = new URL(res.body.url as string);
+    expect(consentUrl.host).toBe("github.com");
+    expect(consentUrl.pathname).toBe("/login/oauth/authorize");
 
-    const state = extractState(res.headers.location as string);
+    const state = extractState(res.body.url as string);
     const stored = await redisClient.get(`oauth:github:state:${state}`);
     expect(stored).toBeTruthy();
   });
@@ -139,9 +134,9 @@ describe("GitHub OAuth connect flow", () => {
     const { accessToken, userId } = await signupUser(email);
 
     const connectRes = await request(app)
-      .get("/auth/github/connect")
+      .post("/auth/github/connect")
       .set("Authorization", `Bearer ${accessToken}`);
-    const state = extractState(connectRes.headers.location as string);
+    const state = extractState(connectRes.body.url as string);
 
     const callbackRes = await request(app).get("/auth/github/callback").query({ code: "mock-code", state });
 
