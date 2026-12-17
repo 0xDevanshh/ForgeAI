@@ -1,9 +1,11 @@
 """Indexing benchmark: runs the real ai-service pipeline end to end
-(clone -> analyze -> Tree-sitter parse/chunk -> embed -> Qdrant upsert) on
-ForgeAI, N times, and reports median / p95 per stage.
+(clone -> analyze -> Tree-sitter parse/chunk -> embed -> store in Postgres)
+on ForgeAI, N times, and reports median / p95 per stage.
 
-Each timed run starts from an empty collection, i.e. it measures a first-time
-index. One untimed warm-up run first loads the embedding model, whose load
+The store stage is replace_repo_chunks(): one transaction that deletes the
+repo's previous chunks and inserts the new ones — exactly what a production
+(re-)index does. It writes to the real ForgeAI Repo in DATABASE_URL (see
+_common.resolve_bench_repo_id), so a run leaves that repo freshly indexed. One untimed warm-up run first loads the embedding model, whose load
 time is reported separately (in production it is paid once per process).
 
 Excludes Node/BullMQ/Postgres bookkeeping and the HTTP hops between Node and
@@ -19,12 +21,13 @@ import time
 import uuid
 
 from _common import (
-    BENCH_REPO_ID,
     FORGEAI_BRANCH,
     FORGEAI_CLONE_URL,
     FULL_CLONE,
     configure_for_benchmark,
+    database_host,
     machine_info,
+    resolve_bench_repo_id,
     save_result,
     summarize,
 )
@@ -34,7 +37,7 @@ configure_for_benchmark()
 from app.services import embedder  # noqa: E402
 from app.services.indexing_pipeline import ParseRepoRequest, run_parse_stage  # noqa: E402
 from app.services.repo_analyzer import LANGUAGE_EXTENSIONS, MAX_FILE_SIZE_BYTES, SKIP_DIRS  # noqa: E402
-from app.services.vector_store import delete_collection, upsert_chunks  # noqa: E402
+from app.services.vector_store import count_repo_chunks, replace_repo_chunks  # noqa: E402
 
 
 def repo_size(path: str) -> dict:
@@ -56,10 +59,9 @@ def repo_size(path: str) -> dict:
     return {"source_files": files, "source_loc": loc}
 
 
-async def one_run() -> dict:
-    await delete_collection(BENCH_REPO_ID)
+async def one_run(repo_id: str) -> dict:
     request = ParseRepoRequest(
-        repo_id=BENCH_REPO_ID, clone_url=FORGEAI_CLONE_URL, branch=FORGEAI_BRANCH, job_id=f"bench-{uuid.uuid4().hex[:8]}"
+        repo_id=repo_id, clone_url=FORGEAI_CLONE_URL, branch=FORGEAI_BRANCH, job_id=f"bench-{uuid.uuid4().hex[:8]}"
     )
 
     t0 = time.perf_counter()
@@ -67,13 +69,13 @@ async def one_run() -> dict:
     t1 = time.perf_counter()
     vectors = await embedder.embed_chunks(parsed.chunks)
     t2 = time.perf_counter()
-    await upsert_chunks(BENCH_REPO_ID, parsed.chunks, vectors)
+    await replace_repo_chunks(repo_id, parsed.chunks, vectors)
     t3 = time.perf_counter()
 
     return {
         "clone_parse_chunk_s": t1 - t0,
         "embed_s": t2 - t1,
-        "upsert_s": t3 - t2,
+        "store_s": t3 - t2,
         "total_s": t3 - t0,
         "file_count": parsed.analysis.file_count,
         "chunk_count": parsed.chunk_count,
@@ -81,26 +83,27 @@ async def one_run() -> dict:
 
 
 async def main(runs: int) -> None:
+    repo_id = await resolve_bench_repo_id()
     t = time.perf_counter()
     embedder.get_model()
     model_load_s = time.perf_counter() - t
     print(f"embedding model load (cold): {model_load_s:.2f}s")
 
     print("warm-up run (untimed)...")
-    await one_run()
+    await one_run(repo_id)
 
     results = []
     for i in range(runs):
-        r = await one_run()
+        r = await one_run(repo_id)
         results.append(r)
         print(
             f"run {i + 1:2}/{runs}: total={r['total_s']:.2f}s clone+parse={r['clone_parse_chunk_s']:.2f}s "
-            f"embed={r['embed_s']:.2f}s upsert={r['upsert_s']:.2f}s files={r['file_count']} chunks={r['chunk_count']}"
+            f"embed={r['embed_s']:.2f}s store={r['store_s']:.2f}s files={r['file_count']} chunks={r['chunk_count']}"
         )
 
     head_sha = os.popen(f"git -C {FULL_CLONE} rev-parse --short HEAD").read().strip()
     size = repo_size(str(FULL_CLONE))
-    stats = {key: summarize([r[key] for r in results]) for key in ("total_s", "clone_parse_chunk_s", "embed_s", "upsert_s")}
+    stats = {key: summarize([r[key] for r in results]) for key in ("total_s", "clone_parse_chunk_s", "embed_s", "store_s")}
 
     path = save_result(
         "bench_indexing",
@@ -111,7 +114,8 @@ async def main(runs: int) -> None:
             "embedding_model_load_s": model_load_s,
             "stats": stats,
             "runs": results,
-            "qdrant": os.environ["QDRANT_URL"],
+            "database_host": database_host(),
+            "rows_stored": await count_repo_chunks(repo_id),
             "machine": machine_info(),
         },
     )

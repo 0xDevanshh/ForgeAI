@@ -3,9 +3,10 @@
 AI Codebase Copilot is a monorepo for a tool that lets developers ask natural-language
 questions about a codebase and get grounded, citation-backed answers. A Next.js web app
 provides the chat UI, an Express backend handles auth, sessions, and orchestration, and a
-Python FastAPI service performs embeddings, retrieval (via Qdrant), and LLM calls (via
-Groq). Postgres stores relational data (users, repos, conversations) and Redis is used
-for caching and lightweight job/session state.
+Python FastAPI service performs embeddings, retrieval, and LLM calls (via Groq).
+Postgres stores relational data (users, repos, conversations) and, through the pgvector
+extension, the embedded code chunks that retrieval searches. Redis is used for caching
+and lightweight job/session state.
 
 ## Architecture
 
@@ -29,23 +30,17 @@ for caching and lightweight job/session state.
                             │            │ internal API
                  ┌──────────┘            └───────────┐
                  ▼                                    ▼
-     ┌───────────────────┐               ┌─────────────────────┐
-     │     Postgres       │               │   ai-service         │
-     │  (users, repos,     │               │  (FastAPI + Python)  │
-     │   conversations)    │               │  apps/ai-service      │
-     └───────────────────┘               └──┬───────────┬───────┘
-                                              │           │
-                                              ▼           ▼
+     ┌────────────────────┐   chunks +   ┌─────────────────────┐
+     │  Postgres+pgvector │   vectors    │   ai-service         │
+     │  (users, repos,    │◀─────────────│  (FastAPI + Python)  │
+     │  conversations,    │              │  apps/ai-service     │
+     │  code chunks)      │              └──┬───────────┬───────┘
+     └────────────────────┘                 │           │
+                                            ▼           ▼
                                     ┌────────────┐  ┌────────────┐
-                                    │   Qdrant    │  │   Redis     │
-                                    │ (vectors)   │  │ (cache)     │
+                                    │   Redis     │  │ Groq API    │
+                                    │ (cache)     │  │ (gpt-oss)   │
                                     └────────────┘  └────────────┘
-                                              │
-                                              ▼
-                                    ┌────────────────┐
-                                    │ Groq API        │
-                                    │ (gpt-oss)       │
-                                    └────────────────┘
 
      packages/shared-types — TS interfaces shared between web and node-backend
 ```
@@ -80,7 +75,7 @@ Two manual, one-time steps before your `.env` is complete:
    ```bash
    pnpm install
    ```
-3. Start everything (Postgres, Redis, Qdrant, node-backend, ai-service, web) with hot
+3. Start everything (Postgres with pgvector, Redis, node-backend, ai-service, web) with hot
    reload:
    ```bash
    pnpm dev

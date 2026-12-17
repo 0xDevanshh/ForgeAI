@@ -1,89 +1,87 @@
-from uuid import uuid4
+"""Chunk embeddings in Postgres (pgvector), table "CodeChunk".
 
-from qdrant_client.models import Distance, PointStruct, VectorParams
+The table's schema is owned by Prisma (apps/node-backend/prisma/schema.prisma
+and its migrations); this module only reads and writes rows. Each row links
+to its Repo with ON DELETE CASCADE, so deleting a repo in Node also deletes
+its chunks.
+"""
 
 from app.services.code_parser import CodeChunk
-from app.services.qdrant import get_client
-
-# Qdrant's own recommendation for large upserts — one giant request across
-# thousands of points can be slow and timeout-prone.
-UPSERT_BATCH_SIZE = 100
+from app.services.db import get_pool, with_connection_retry
 
 # all-MiniLM-L6-v2 (the sentence-transformers model used for embeddings)
-# outputs 384-dim vectors — a good speed/quality tradeoff for a
-# portfolio-scale project versus a larger model like all-mpnet-base-v2
-# (768 dims, ~4x the inference cost for marginally better retrieval).
+# outputs 384-dim vectors — must match the vector(384) column type.
 EMBEDDING_DIM = 384
 
-
-def collection_name(repo_id: str) -> str:
-    # One Qdrant collection per repo: clean isolation (deleting a repo is
-    # just deleting its one collection), and queries never need a repo_id
-    # filter — unlike one giant collection mixing every user's code together.
-    return f"repo_{repo_id}"
-
-
-async def ensure_collection(repo_id: str) -> None:
-    """Creates the per-repo collection if it doesn't already exist — a no-op
-    otherwise, so re-indexing a repo never errors on a collection that's
-    already there.
-    """
-    client = get_client()
-    name = collection_name(repo_id)
-
-    if await client.collection_exists(name):
-        return
-
-    await client.create_collection(
-        collection_name=name,
-        vectors_config=VectorParams(size=EMBEDDING_DIM, distance=Distance.COSINE),
-    )
+_INSERT_SQL = """
+INSERT INTO "CodeChunk"
+    ("repoId", "filePath", "chunkType", "name", "startLine", "endLine", "language", "content", "embedding")
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::vector)
+"""
 
 
-async def delete_collection(repo_id: str) -> None:
-    """Called when a Repo is deleted (Node's DELETE /repos/:id triggers this
-    via an internal call — wired in Step 7.4). Checks existence first for
-    the same reason ensure_collection does: idempotent, no error if the
-    collection is already gone.
-    """
-    client = get_client()
-    name = collection_name(repo_id)
-
-    if await client.collection_exists(name):
-        await client.delete_collection(name)
+def to_pgvector(vector: list[float]) -> str:
+    """pgvector's text input format, e.g. "[0.1,0.2,...]" — passed as a text
+    parameter and cast with ::vector, so asyncpg needs no custom codec."""
+    return "[" + ",".join(repr(float(x)) for x in vector) + "]"
 
 
-async def upsert_chunks(repo_id: str, chunks: list[CodeChunk], embeddings: list[list[float]]) -> None:
-    """Stores each chunk's embedding in the repo's collection, with the
-    chunk's own text and metadata alongside it in the payload — retrieval
-    needs the actual content to pass to the LLM, and storing it here avoids
-    a second round-trip back to Postgres for it.
+async def replace_repo_chunks(
+    repo_id: str, chunks: list[CodeChunk], embeddings: list[list[float]]
+) -> None:
+    """Stores a repo's freshly indexed chunks, replacing any from a previous
+    index of the same repo.
+
+    Delete-then-insert in one transaction: searches never see a half-written
+    index, and re-indexing never leaves the old chunks behind alongside the
+    new ones.
     """
     if len(chunks) != len(embeddings):
-        raise ValueError(f"chunks ({len(chunks)}) and embeddings ({len(embeddings)}) counts must match")
+        raise ValueError(
+            f"chunks ({len(chunks)}) and embeddings ({len(embeddings)}) counts must match"
+        )
+    for embedding in embeddings:
+        if len(embedding) != EMBEDDING_DIM:
+            raise ValueError(f"expected {EMBEDDING_DIM}-dim embeddings, got {len(embedding)}")
 
-    await ensure_collection(repo_id)
-
-    points = [
-        PointStruct(
-            id=str(uuid4()),
-            vector=embedding,
-            payload={
-                "file_path": chunk.file_path,
-                "chunk_type": chunk.chunk_type,
-                "name": chunk.name,
-                "start_line": chunk.start_line,
-                "end_line": chunk.end_line,
-                "language": chunk.language,
-                "content": chunk.content,
-            },
+    rows = [
+        (
+            repo_id,
+            chunk.file_path,
+            chunk.chunk_type,
+            chunk.name,
+            chunk.start_line,
+            chunk.end_line,
+            chunk.language,
+            chunk.content,
+            to_pgvector(embedding),
         )
         for chunk, embedding in zip(chunks, embeddings)
     ]
 
-    client = get_client()
-    name = collection_name(repo_id)
+    pool = await get_pool()
 
-    for start in range(0, len(points), UPSERT_BATCH_SIZE):
-        batch = points[start : start + UPSERT_BATCH_SIZE]
-        await client.upsert(collection_name=name, points=batch)
+    async def write() -> None:
+        async with pool.acquire() as conn, conn.transaction():
+            await conn.execute('DELETE FROM "CodeChunk" WHERE "repoId" = $1', repo_id)
+            await conn.executemany(_INSERT_SQL, rows)
+
+    # Safe to retry: a connection dropped mid-transaction rolls it back.
+    await with_connection_retry(write)
+
+
+async def delete_repo_chunks(repo_id: str) -> None:
+    """Removes a repo's chunks. Idempotent: a no-op when there are none —
+    which is the usual case when Node calls this after deleting the Repo row,
+    since the foreign key's ON DELETE CASCADE has already removed them."""
+    pool = await get_pool()
+    await with_connection_retry(
+        lambda: pool.execute('DELETE FROM "CodeChunk" WHERE "repoId" = $1', repo_id)
+    )
+
+
+async def count_repo_chunks(repo_id: str) -> int:
+    pool = await get_pool()
+    return await with_connection_retry(
+        lambda: pool.fetchval('SELECT COUNT(*) FROM "CodeChunk" WHERE "repoId" = $1', repo_id)
+    )

@@ -22,8 +22,7 @@ from dotenv import load_dotenv  # noqa: E402
 load_dotenv(ROOT / ".env")
 sys.path.insert(0, str(AI_SERVICE))
 
-LOCAL_QDRANT_URL = "http://localhost:6333"
-BENCH_REPO_ID = "forgeai-bench"  # -> Qdrant collection "repo_forgeai-bench"
+BENCH_REPO_FULL_NAME = "0xDevanshh/ForgeAI"
 FORGEAI_CLONE_URL = "https://github.com/0xDevanshh/ForgeAI.git"
 FORGEAI_BRANCH = "master"
 FULL_CLONE = Path(__file__).resolve().parent / ".work" / "forgeai-full"
@@ -32,16 +31,17 @@ FULL_CLONE = Path(__file__).resolve().parent / ".work" / "forgeai-full"
 def configure_for_benchmark() -> None:
     """Call before importing anything from `app`.
 
-    - Points the service at the local Qdrant server (QDRANT_URL from the
-      environment wins over .env; pass METRICS_QDRANT_URL to override).
+    - Vectors live in Postgres (pgvector), so the scripts use DATABASE_URL
+      from the root .env; set METRICS_DATABASE_URL to measure another
+      database instead.
     - Disables LangSmith tracing so benchmark runs don't land in the
       production trace project.
     - Forces CPU embeddings: production installs CPU-only torch (see
       apps/ai-service/Dockerfile*), and Apple-silicon MPS would make
       embedding look faster than it is in production.
     """
-    os.environ["QDRANT_URL"] = os.environ.get("METRICS_QDRANT_URL", LOCAL_QDRANT_URL)
-    os.environ["QDRANT_API_KEY"] = os.environ.get("METRICS_QDRANT_API_KEY", "")
+    if os.environ.get("METRICS_DATABASE_URL"):
+        os.environ["DATABASE_URL"] = os.environ["METRICS_DATABASE_URL"]
     os.environ["LANGCHAIN_TRACING_V2"] = "false"
     os.environ["LANGSMITH_TRACING"] = "false"
 
@@ -53,6 +53,32 @@ def configure_for_benchmark() -> None:
     import torch
 
     torch.backends.mps.is_available = lambda: False  # type: ignore[assignment]
+
+
+async def resolve_bench_repo_id() -> str:
+    """The Repo row the benchmarks index into and search.
+
+    CodeChunk rows must belong to a real Repo (foreign key), so this is the
+    actual ForgeAI repo, found by name — bench_indexing.py therefore performs
+    a real re-index of it. Set METRICS_REPO_ID to use a different repo.
+    """
+    if os.environ.get("METRICS_REPO_ID"):
+        return os.environ["METRICS_REPO_ID"]
+    import asyncpg
+
+    conn = await asyncpg.connect(asyncpg_dsn())
+    try:
+        repo_id = await conn.fetchval('SELECT id FROM "Repo" WHERE "fullName" = $1 LIMIT 1', BENCH_REPO_FULL_NAME)
+    finally:
+        await conn.close()
+    if repo_id is None:
+        raise SystemExit(f"No Repo row named {BENCH_REPO_FULL_NAME}; add it in the app or set METRICS_REPO_ID.")
+    return repo_id
+
+
+def database_host() -> str:
+    """Where the measurements ran against, without credentials."""
+    return urlsplit(os.environ["DATABASE_URL"]).hostname or "unknown"
 
 
 def machine_info() -> dict:

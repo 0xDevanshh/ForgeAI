@@ -1,20 +1,20 @@
 {
-  "measured_at": "2026-12-08T10:49:56.241464+00:00",
+  "measured_at": "2026-12-17T07:33:37.029398+00:00",
   "summary": {
     "file_hit@5": {
+      "hits": 17,
+      "n": 21,
+      "rate": 0.8095238095238095
+    },
+    "symbol_hit@5": {
+      "hits": 10,
+      "n": 21,
+      "rate": 0.47619047619047616
+    },
+    "file_hit@8": {
       "hits": 18,
       "n": 21,
       "rate": 0.8571428571428571
-    },
-    "symbol_hit@5": {
-      "hits": 9,
-      "n": 21,
-      "rate": 0.42857142857142855
-    },
-    "file_hit@8": {
-      "hits": 19,
-      "n": 21,
-      "rate": 0.9047619047619048
     },
     "symbol_hit@8": {
       "hits": 13,
@@ -144,7 +144,7 @@
     {
       "id": "A3",
       "query": "How does the login flow protect against brute-force password guessing?",
-      "returned": 5,
+      "returned": 3,
       "top": [
         {
           "file": "apps/node-backend/src/services/auth.service.ts",
@@ -163,18 +163,6 @@
           "name": "messageForError",
           "type": "function",
           "score": 0.328
-        },
-        {
-          "file": "apps/web/src/components/auth/password-strength.tsx",
-          "name": null,
-          "type": "file_summary",
-          "score": 0.307
-        },
-        {
-          "file": "apps/web/src/components/auth/auth-form.tsx",
-          "name": null,
-          "type": "file_summary",
-          "score": 0.304
         }
       ],
       "file_hit@5": true,
@@ -263,6 +251,12 @@
           "score": 0.53
         },
         {
+          "file": "scripts/metrics/bench_indexing.py",
+          "name": "repo_size",
+          "type": "function",
+          "score": 0.478
+        },
+        {
           "file": "apps/ai-service/app/services/code_parser.py",
           "name": "extract_chunks",
           "type": "function",
@@ -273,12 +267,6 @@
           "name": "_build_context_block",
           "type": "function",
           "score": 0.467
-        },
-        {
-          "file": "apps/ai-service/app/services/code_parser.py",
-          "name": "_build_file_summary_chunk",
-          "type": "function",
-          "score": 0.465
         }
       ],
       "file_hit@5": true,
@@ -378,7 +366,7 @@
           "file": "apps/web/src/hooks/use-index-progress.ts",
           "name": null,
           "type": "file_summary",
-          "score": 0.324
+          "score": 0.317
         },
         {
           "file": "apps/node-backend/src/workers/indexWorker.ts",
@@ -404,22 +392,22 @@
       "returned": 8,
       "top": [
         {
-          "file": "apps/ai-service/app/middleware/internal_auth.py",
-          "name": null,
-          "type": "file_summary",
-          "score": 0.528
-        },
-        {
           "file": "apps/ai-service/app/tools/github_context.py",
           "name": "_node_client",
           "type": "function",
           "score": 0.517
         },
         {
+          "file": "apps/ai-service/app/middleware/internal_auth.py",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.511
+        },
+        {
           "file": "apps/ai-service/app/routers/internal.py",
           "name": null,
           "type": "file_summary",
-          "score": 0.491
+          "score": 0.489
         },
         {
           "file": "apps/node-backend/src/middleware/authenticate.ts",
@@ -428,32 +416,32 @@
           "score": 0.486
         },
         {
-          "file": "apps/ai-service/app/tools/github_context.py",
-          "name": null,
-          "type": "file_summary",
-          "score": 0.465
-        },
-        {
           "file": "apps/ai-service/app/middleware/internal_auth.py",
           "name": "verify_internal_key",
           "type": "function",
           "score": 0.454
         },
         {
+          "file": "apps/ai-service/app/tools/github_context.py",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.447
+        },
+        {
           "file": "apps/ai-service/app/routers/index_routes.py",
           "name": null,
           "type": "file_summary",
-          "score": 0.446
+          "score": 0.438
         },
         {
-          "file": "apps/node-backend/src/middleware/internalAuth.ts",
+          "file": "apps/node-backend/src/routes/auth.routes.ts",
           "name": null,
           "type": "file_summary",
           "score": 0.433
         }
       ],
       "file_hit@5": true,
-      "symbol_hit@5": false,
+      "symbol_hit@5": true,
       "file_hit@8": true,
       "symbol_hit@8": true
     },
@@ -553,14 +541,14 @@
         },
         {
           "file": "apps/web/src/components/repos/github-connect-banner.tsx",
-          "name": "GithubConnectBanner",
-          "type": "function",
+          "name": null,
+          "type": "file_summary",
           "score": 0.413
         },
         {
           "file": "apps/web/src/components/repos/github-connect-banner.tsx",
-          "name": null,
-          "type": "file_summary",
+          "name": "GithubConnectBanner",
+          "type": "function",
           "score": 0.413
         },
         {
@@ -581,6 +569,12 @@
       "returned": 8,
       "top": [
         {
+          "file": "scripts/metrics/bench_indexing.py",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.415
+        },
+        {
           "file": "apps/ai-service/app/services/repo_cloner.py",
           "name": "clone_repo",
           "type": "function",
@@ -590,7 +584,13 @@
           "file": "apps/ai-service/app/services/indexing_pipeline.py",
           "name": null,
           "type": "file_summary",
-          "score": 0.374
+          "score": 0.379
+        },
+        {
+          "file": "scripts/metrics/bench_indexing.py",
+          "name": "one_run",
+          "type": "function",
+          "score": 0.37
         },
         {
           "file": "apps/web/src/components/repos/repo-status.tsx",
@@ -611,22 +611,10 @@
           "score": 0.351
         },
         {
-          "file": "apps/ai-service/app/services/vector_store.py",
-          "name": "ensure_collection",
-          "type": "function",
-          "score": 0.337
-        },
-        {
-          "file": "apps/ai-service/app/services/indexing_pipeline.py",
-          "name": "_run_parse_stage_sync",
-          "type": "function",
-          "score": 0.337
-        },
-        {
-          "file": "apps/node-backend/src/workers/indexWorker.ts",
-          "name": "processIndexJob",
-          "type": "function",
-          "score": 0.325
+          "file": "scripts/metrics/eval_agents.py",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.344
         }
       ],
       "file_hit@5": true,
@@ -646,6 +634,12 @@
           "score": 0.477
         },
         {
+          "file": "scripts/metrics/bench_indexing.py",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.415
+        },
+        {
           "file": "apps/ai-service/app/services/repo_analyzer.py",
           "name": "analyze_repo",
           "type": "function",
@@ -658,16 +652,16 @@
           "score": 0.397
         },
         {
-          "file": "apps/ai-service/app/services/indexing_pipeline.py",
-          "name": null,
-          "type": "file_summary",
-          "score": 0.396
-        },
-        {
           "file": "apps/node-backend/src/workers/indexWorker.ts",
           "name": "sanitizeErrorMessage",
           "type": "function",
           "score": 0.395
+        },
+        {
+          "file": "apps/ai-service/app/services/indexing_pipeline.py",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.386
         },
         {
           "file": "apps/ai-service/app/services/repo_cloner.py",
@@ -680,12 +674,6 @@
           "name": "collection_name",
           "type": "function",
           "score": 0.361
-        },
-        {
-          "file": "packages/shared-types/src/index.ts",
-          "name": null,
-          "type": "file_summary",
-          "score": 0.349
         }
       ],
       "file_hit@5": false,
@@ -723,16 +711,16 @@
           "score": 0.376
         },
         {
+          "file": "scripts/metrics/bench_indexing.py",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.367
+        },
+        {
           "file": "apps/node-backend/src/controllers/repo.controller.ts",
           "name": "createRepo",
           "type": "function",
           "score": 0.367
-        },
-        {
-          "file": "apps/node-backend/src/routes/repo.routes.ts",
-          "name": null,
-          "type": "file_summary",
-          "score": 0.357
         },
         {
           "file": "apps/web/src/hooks/use-index-progress.ts",
@@ -764,22 +752,22 @@
           "score": 0.458
         },
         {
+          "file": "apps/node-backend/src/controllers/chat.controller.ts",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.44
+        },
+        {
           "file": "apps/ai-service/app/routers/query_routes.py",
           "name": "QueryRequest",
           "type": "class",
           "score": 0.431
         },
         {
-          "file": "apps/node-backend/src/controllers/chat.controller.ts",
-          "name": null,
-          "type": "file_summary",
-          "score": 0.429
-        },
-        {
           "file": "apps/node-backend/src/routes/chat.routes.ts",
           "name": null,
           "type": "file_summary",
-          "score": 0.424
+          "score": 0.417
         },
         {
           "file": "apps/node-backend/tests/chat.test.ts",
@@ -794,16 +782,16 @@
           "score": 0.401
         },
         {
+          "file": "apps/node-backend/src/app.ts",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.391
+        },
+        {
           "file": "apps/node-backend/src/controllers/chat.controller.ts",
           "name": "getChatMessages",
           "type": "function",
           "score": 0.389
-        },
-        {
-          "file": "apps/node-backend/src/controllers/chat.controller.ts",
-          "name": "listChatSessions",
-          "type": "function",
-          "score": 0.384
         }
       ],
       "file_hit@5": true,
@@ -820,31 +808,31 @@
           "file": "apps/node-backend/src/middleware/authenticate.ts",
           "name": null,
           "type": "file_summary",
-          "score": 0.524
-        },
-        {
-          "file": "apps/node-backend/src/middleware/internalAuth.ts",
-          "name": null,
-          "type": "file_summary",
-          "score": 0.471
-        },
-        {
-          "file": "apps/ai-service/app/middleware/internal_auth.py",
-          "name": null,
-          "type": "file_summary",
-          "score": 0.469
+          "score": 0.528
         },
         {
           "file": "apps/node-backend/src/routes/auth.routes.ts",
           "name": null,
           "type": "file_summary",
-          "score": 0.467
+          "score": 0.475
         },
         {
           "file": "apps/node-backend/src/middleware/errorHandler.ts",
           "name": null,
           "type": "file_summary",
-          "score": 0.465
+          "score": 0.472
+        },
+        {
+          "file": "apps/node-backend/src/middleware/internalAuth.ts",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.469
+        },
+        {
+          "file": "apps/ai-service/app/middleware/internal_auth.py",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.464
         },
         {
           "file": "apps/ai-service/app/middleware/rate_limit.py",
@@ -853,16 +841,16 @@
           "score": 0.46
         },
         {
-          "file": "apps/node-backend/src/routes/internalRepo.routes.ts",
-          "name": null,
-          "type": "file_summary",
-          "score": 0.454
-        },
-        {
           "file": "apps/node-backend/src/services/token.service.ts",
           "name": null,
           "type": "file_summary",
-          "score": 0.45
+          "score": 0.447
+        },
+        {
+          "file": "apps/node-backend/src/routes/internalRepo.routes.ts",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.443
         }
       ],
       "file_hit@5": true,
@@ -894,21 +882,21 @@
           "score": 0.358
         },
         {
+          "file": "scripts/metrics/eval_retrieval.py",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.324
+        },
+        {
           "file": "apps/node-backend/src/workers/indexWorker.ts",
           "name": "sanitizeErrorMessage",
           "type": "function",
           "score": 0.309
-        },
-        {
-          "file": "apps/ai-service/app/services/indexing_pipeline.py",
-          "name": null,
-          "type": "file_summary",
-          "score": 0.3
         }
       ],
-      "file_hit@5": true,
+      "file_hit@5": false,
       "symbol_hit@5": false,
-      "file_hit@8": true,
+      "file_hit@8": false,
       "symbol_hit@8": false
     },
     {
@@ -920,31 +908,31 @@
           "file": "apps/ai-service/tests/test_rag_search.py",
           "name": null,
           "type": "file_summary",
-          "score": 0.456
+          "score": 0.454
         },
         {
           "file": "apps/ai-service/app/tools/rag_search.py",
           "name": null,
           "type": "file_summary",
-          "score": 0.448
+          "score": 0.444
         },
         {
           "file": "apps/ai-service/app/agents/documentation_agent.py",
           "name": null,
           "type": "file_summary",
-          "score": 0.423
+          "score": 0.439
         },
         {
           "file": "apps/ai-service/app/agents/bug_investigation_agent.py",
           "name": null,
           "type": "file_summary",
-          "score": 0.419
+          "score": 0.424
         },
         {
           "file": "apps/ai-service/app/agents/architecture_agent.py",
           "name": null,
           "type": "file_summary",
-          "score": 0.409
+          "score": 0.418
         },
         {
           "file": "apps/ai-service/tests/test_rag_search.py",
@@ -953,16 +941,16 @@
           "score": 0.402
         },
         {
+          "file": "apps/ai-service/app/agents/pr_summary_agent.py",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.401
+        },
+        {
           "file": "apps/ai-service/tests/test_rag_search.py",
           "name": "test_search_codebase_returns_empty_list_for_unindexed_repo",
           "type": "function",
           "score": 0.381
-        },
-        {
-          "file": "apps/ai-service/app/agents/pr_summary_agent.py",
-          "name": null,
-          "type": "file_summary",
-          "score": 0.378
         }
       ],
       "file_hit@5": true,
@@ -982,6 +970,12 @@
           "score": 0.436
         },
         {
+          "file": "apps/ai-service/app/services/embedder.py",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.39
+        },
+        {
           "file": "apps/ai-service/app/routers/index_routes.py",
           "name": "_run_embed_and_store",
           "type": "function",
@@ -989,21 +983,15 @@
         },
         {
           "file": "apps/ai-service/app/services/embedder.py",
-          "name": null,
-          "type": "file_summary",
-          "score": 0.381
+          "name": "get_model",
+          "type": "function",
+          "score": 0.358
         },
         {
           "file": "apps/ai-service/app/tools/rag_search.py",
           "name": null,
           "type": "file_summary",
-          "score": 0.367
-        },
-        {
-          "file": "apps/ai-service/app/services/embedder.py",
-          "name": "get_model",
-          "type": "function",
-          "score": 0.358
+          "score": 0.355
         },
         {
           "file": "apps/ai-service/app/routers/index_routes.py",
@@ -1032,31 +1020,31 @@
           "file": "apps/node-backend/src/middleware/authenticate.ts",
           "name": null,
           "type": "file_summary",
-          "score": 0.66
+          "score": 0.674
         },
         {
           "file": "apps/node-backend/src/middleware/authenticateNavigation.ts",
           "name": null,
           "type": "file_summary",
-          "score": 0.659
+          "score": 0.666
         },
         {
           "file": "apps/node-backend/src/middleware/internalAuth.ts",
           "name": null,
           "type": "file_summary",
-          "score": 0.614
+          "score": 0.615
         },
         {
           "file": "apps/node-backend/src/routes/auth.routes.ts",
           "name": null,
           "type": "file_summary",
-          "score": 0.577
+          "score": 0.588
         },
         {
           "file": "apps/node-backend/src/routes/internalRepo.routes.ts",
           "name": null,
           "type": "file_summary",
-          "score": 0.575
+          "score": 0.573
         },
         {
           "file": "apps/node-backend/src/middleware/authenticate.ts",
@@ -1068,13 +1056,13 @@
           "file": "apps/node-backend/src/services/token.service.ts",
           "name": null,
           "type": "file_summary",
-          "score": 0.541
+          "score": 0.543
         },
         {
-          "file": "apps/node-backend/src/routes/repo.routes.ts",
+          "file": "apps/node-backend/src/routes/github.routes.ts",
           "name": null,
           "type": "file_summary",
-          "score": 0.505
+          "score": 0.517
         }
       ],
       "file_hit@5": true,
@@ -1091,7 +1079,13 @@
           "file": "apps/web/src/lib/chat.ts",
           "name": null,
           "type": "file_summary",
-          "score": 0.532
+          "score": 0.531
+        },
+        {
+          "file": "apps/node-backend/src/controllers/chat.controller.ts",
+          "name": null,
+          "type": "file_summary",
+          "score": 0.434
         },
         {
           "file": "apps/web/src/components/chat/chat-empty-state.tsx",
@@ -1104,12 +1098,6 @@
           "name": null,
           "type": "file_summary",
           "score": 0.43
-        },
-        {
-          "file": "apps/node-backend/src/controllers/chat.controller.ts",
-          "name": null,
-          "type": "file_summary",
-          "score": 0.427
         },
         {
           "file": "apps/web/src/lib/chat.ts",
@@ -1127,13 +1115,13 @@
           "file": "apps/web/src/components/chat/chat-messages.tsx",
           "name": null,
           "type": "file_summary",
-          "score": 0.41
+          "score": 0.407
         },
         {
           "file": "apps/web/src/components/chat/chat-empty-state.tsx",
           "name": null,
           "type": "file_summary",
-          "score": 0.396
+          "score": 0.403
         }
       ],
       "file_hit@5": true,

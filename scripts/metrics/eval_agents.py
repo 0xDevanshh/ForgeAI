@@ -26,7 +26,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from _common import BENCH_REPO_ID, FULL_CLONE, configure_for_benchmark, save_result, summarize
+from _common import FULL_CLONE, configure_for_benchmark, resolve_bench_repo_id, save_result, summarize
 
 configure_for_benchmark()
 
@@ -41,6 +41,7 @@ def pct(part: int, whole: int) -> str:
 
 async def main(only: set[str] | None) -> None:
     use_local_git_for_commits(FULL_CLONE)
+    repo_id = await resolve_bench_repo_id()
     eval_set = json.loads((Path(__file__).parent / "eval_set.json").read_text())
     questions = [q for q in eval_set["questions"] if not only or q["id"] in only]
     tracked = subprocess.run(["git", "-C", str(FULL_CLONE), "ls-files"], capture_output=True, text=True, check=True).stdout.splitlines()
@@ -48,7 +49,7 @@ async def main(only: set[str] | None) -> None:
 
     rows = []
     for q in questions:
-        r = await run_query(q["query"], BENCH_REPO_ID)
+        r = await run_query(q["query"], repo_id)
         cites = check_answer(r["final_response"] or "", repo, r.get("retrieved_spans"))
         verdicts = [v["approved"] for v in r["reviewer_verdicts"]]
         row = {

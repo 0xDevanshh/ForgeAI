@@ -1,73 +1,111 @@
-"""Vector-search latency, split into its two parts:
+"""Vector-search latency, split into its parts:
 
-  - qdrant_only: the exact client.search call rag_search.search_codebase makes
-    (same limit, score_threshold, with_payload), with the query vector
-    precomputed, so only Qdrant is on the clock.
+  - db_execution: how long Postgres itself spends running the exact search
+    SQL (EXPLAIN ANALYZE "Execution Time") — no network in it.
+  - db_round_trip: rag_search.query_similar_chunks timed from this machine —
+    execution plus the network round trip to the database.
   - embed_query: turning the question into a vector (MiniLM, CPU).
   - search_codebase: the real end-to-end retrieval function (both of the above).
 
-Queries are the retrieval questions from eval_set.json. Requires the bench
-collection built by bench_indexing.py.
+The database is remote (DATABASE_URL), so db_round_trip depends on where this
+script runs relative to it; report the host alongside the numbers.
 
-    .venv/bin/python bench_search.py [--repeats 20]
+Queries are the retrieval questions from eval_set.json. Requires the repo to
+be indexed (bench_indexing.py does that).
+
+    .venv/bin/python bench_search.py [--repeats 5]
 """
 
 import argparse
 import asyncio
 import json
-import os
+import re
 import time
 from pathlib import Path
 
-from _common import BENCH_REPO_ID, configure_for_benchmark, machine_info, save_result, summarize
+from _common import (
+    configure_for_benchmark,
+    database_host,
+    machine_info,
+    resolve_bench_repo_id,
+    save_result,
+    summarize,
+)
 
 configure_for_benchmark()
 
+from app.services.db import get_pool  # noqa: E402
 from app.services.embedder import embed_query  # noqa: E402
-from app.services.qdrant import get_client  # noqa: E402
-from app.services.vector_store import collection_name  # noqa: E402
-from app.tools.rag_search import DEFAULT_TOP_K, MIN_SIMILARITY_SCORE, search_codebase  # noqa: E402
+from app.services.vector_store import count_repo_chunks, to_pgvector  # noqa: E402
+from app.tools.rag_search import (  # noqa: E402
+    DEFAULT_TOP_K,
+    MIN_SIMILARITY_SCORE,
+    _SEARCH_SQL,
+    query_similar_chunks,
+    search_codebase,
+)
+
+
+async def server_execution_ms(repo_id: str, vector: list[float]) -> float:
+    pool = await get_pool()
+    plan = await pool.fetch(
+        "EXPLAIN (ANALYZE, BUFFERS OFF) " + _SEARCH_SQL,
+        repo_id, to_pgvector(vector), 1 - MIN_SIMILARITY_SCORE, DEFAULT_TOP_K,
+    )
+    line = next(r[0] for r in plan if r[0].startswith("Execution Time"))
+    return float(re.search(r"([\d.]+) ms", line).group(1))
 
 
 async def main(repeats: int) -> None:
+    repo_id = await resolve_bench_repo_id()
     eval_set = json.loads((Path(__file__).parent / "eval_set.json").read_text())
     queries = [q["query"] for q in eval_set["questions"] if q.get("retrieval", True)]
-    client = get_client()
-    name = collection_name(BENCH_REPO_ID)
-    points = (await client.count(name, exact=True)).count
+    rows = await count_repo_chunks(repo_id)
+    if rows == 0:
+        raise SystemExit("Repo has no stored chunks — run bench_indexing.py first.")
 
     vectors = [await embed_query(q) for q in queries]  # also warms the model
-    for v in vectors:  # warm-up
-        await client.search(collection_name=name, query_vector=v, limit=DEFAULT_TOP_K, score_threshold=MIN_SIMILARITY_SCORE, with_payload=True)
+    for v in vectors:  # warm-up: pool connections, query plans
+        await query_similar_chunks(repo_id, v)
 
-    qdrant_ms, embed_ms, full_ms = [], [], []
+    exec_ms, db_ms, embed_ms, full_ms = [], [], [], []
     for _ in range(repeats):
         for query, vector in zip(queries, vectors):
+            exec_ms.append(await server_execution_ms(repo_id, vector))
+
             t = time.perf_counter()
-            await client.search(
-                collection_name=name, query_vector=vector, limit=DEFAULT_TOP_K,
-                score_threshold=MIN_SIMILARITY_SCORE, with_payload=True,
-            )
-            qdrant_ms.append((time.perf_counter() - t) * 1000)
+            await query_similar_chunks(repo_id, vector)
+            db_ms.append((time.perf_counter() - t) * 1000)
 
             t = time.perf_counter()
             await embed_query(query)
             embed_ms.append((time.perf_counter() - t) * 1000)
 
             t = time.perf_counter()
-            await search_codebase(BENCH_REPO_ID, query)
+            await search_codebase(repo_id, query)
             full_ms.append((time.perf_counter() - t) * 1000)
 
-    stats = {"qdrant_only_ms": summarize(qdrant_ms), "embed_query_ms": summarize(embed_ms), "search_codebase_ms": summarize(full_ms)}
+    stats = {
+        "db_execution_ms": summarize(exec_ms),
+        "db_round_trip_ms": summarize(db_ms),
+        "embed_query_ms": summarize(embed_ms),
+        "search_codebase_ms": summarize(full_ms),
+    }
     path = save_result(
         "bench_search",
         {
-            "collection_points": points, "queries": len(queries), "repeats_per_query": repeats,
-            "top_k": DEFAULT_TOP_K, "score_threshold": MIN_SIMILARITY_SCORE,
-            "qdrant": os.environ["QDRANT_URL"], "stats": stats, "machine": machine_info(),
+            "backend": "postgres+pgvector (exact cosine, repoId btree filter)",
+            "repo_rows": rows,
+            "queries": len(queries),
+            "repeats_per_query": repeats,
+            "top_k": DEFAULT_TOP_K,
+            "score_threshold": MIN_SIMILARITY_SCORE,
+            "database_host": database_host(),
+            "stats": stats,
+            "machine": machine_info(),
         },
     )
-    print(f"collection points={points} queries={len(queries)} x {repeats} repeats")
+    print(f"rows={rows} queries={len(queries)} x {repeats} repeats  db={database_host()}")
     for key, s in stats.items():
         print(f"{key:20} median={s['median']:.2f}ms p95={s['p95']:.2f}ms (n={s['n']})")
     print(f"saved -> {path}")
@@ -75,5 +113,5 @@ async def main(repeats: int) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--repeats", type=int, default=20)
+    parser.add_argument("--repeats", type=int, default=5)
     asyncio.run(main(parser.parse_args().repeats))

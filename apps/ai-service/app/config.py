@@ -13,8 +13,6 @@ class Settings(BaseSettings):
 
     database_url: str = ""
     redis_url: str = ""
-    qdrant_url: str = ""
-    qdrant_api_key: str = ""
     internal_service_secret: str = ""
     node_backend_url: str = ""
     groq_api_key: str = ""

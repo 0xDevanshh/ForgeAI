@@ -1,5 +1,5 @@
 """Retrieval quality: hit rate @k for the eval questions, using the real
-search_codebase() (MiniLM embedding + Qdrant cosine search + 0.3 score floor).
+search_codebase() (MiniLM embedding + pgvector cosine search + 0.3 score floor).
 
 A question is a hit@k when any of the top-k retrieved chunks
   - file level:   comes from one of its expected_files, or
@@ -17,7 +17,7 @@ import json
 import re
 from pathlib import Path
 
-from _common import BENCH_REPO_ID, configure_for_benchmark, save_result
+from _common import configure_for_benchmark, resolve_bench_repo_id, save_result
 
 configure_for_benchmark()
 
@@ -34,10 +34,11 @@ def rel(path: str) -> str:
 async def main() -> None:
     eval_set = json.loads((Path(__file__).parent / "eval_set.json").read_text())
     questions = [q for q in eval_set["questions"] if q.get("retrieval", True)]
+    repo_id = await resolve_bench_repo_id()
 
     rows = []
     for q in questions:
-        chunks = await search_codebase(BENCH_REPO_ID, q["query"], top_k=max(KS))
+        chunks = await search_codebase(repo_id, q["query"], top_k=max(KS))
         retrieved = [{"file": rel(c.file_path), "name": c.name, "type": c.chunk_type, "score": round(c.score, 3)} for c in chunks]
         row = {"id": q["id"], "query": q["query"], "returned": len(retrieved), "top": retrieved}
         for k in KS:

@@ -9,7 +9,7 @@ from app.services.code_parser import CodeChunk
 from app.services.embedder import embed_chunks
 from app.services.indexing_pipeline import ParseRepoRequest, ParseResult, run_parse_stage
 from app.services.repo_cloner import RepoCloneError
-from app.services.vector_store import delete_collection, upsert_chunks
+from app.services.vector_store import delete_repo_chunks, replace_repo_chunks
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +78,7 @@ class EmbedAndStoreResult(BaseModel):
 
 async def _run_embed_and_store(body: EmbedAndStoreRequest) -> int:
     embeddings = await embed_chunks(body.chunks)
-    await upsert_chunks(body.repo_id, body.chunks, embeddings)
+    await replace_repo_chunks(body.repo_id, body.chunks, embeddings)
     return len(body.chunks)
 
 
@@ -86,8 +86,8 @@ async def _run_embed_and_store(body: EmbedAndStoreRequest) -> int:
 async def embed_and_store(body: EmbedAndStoreRequest) -> EmbedAndStoreResult:
     """Called by Node's worker right after /parse-repo succeeds, chaining the
     parse and embed stages. Embeds every chunk's content and stores the
-    resulting vectors (plus chunk metadata/text) in the repo's Qdrant
-    collection.
+    resulting vectors (plus chunk metadata/text) as the repo's rows in the
+    CodeChunk table, replacing any from a previous index.
     """
     try:
         vectors_stored = await asyncio.wait_for(_run_embed_and_store(body), timeout=EMBED_AND_STORE_TIMEOUT_SECONDS)
@@ -113,8 +113,11 @@ class DeleteCollectionResult(BaseModel):
 @router.delete("/collections/{repo_id}", response_model=DeleteCollectionResult)
 async def delete_repo_collection(repo_id: str) -> DeleteCollectionResult:
     """Called by Node's DELETE /repos/:id after the Postgres delete already
-    succeeded — idempotent (delete_collection() is a no-op if the
-    collection's already gone), so a retry from Node's side is always safe.
+    succeeded. The path keeps its Qdrant-era name so Node needs no change.
+
+    Usually a no-op now: the CodeChunk rows reference Repo with ON DELETE
+    CASCADE, so deleting the repo already removed them. Kept as a cleanup
+    guarantee, and idempotent, so a retry from Node's side is always safe.
     """
-    await delete_collection(repo_id)
+    await delete_repo_chunks(repo_id)
     return DeleteCollectionResult(status="deleted")

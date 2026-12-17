@@ -11,7 +11,7 @@ reports what the stream actually delivers.
 
 import asyncio
 
-from _common import BENCH_REPO_ID, FULL_CLONE, configure_for_benchmark
+from _common import FULL_CLONE, configure_for_benchmark, resolve_bench_repo_id
 
 configure_for_benchmark()
 
@@ -44,7 +44,7 @@ async def main() -> None:
         module.get_llm = lambda _name: FakeLLM()
     _graph_runner.use_local_git_for_commits(FULL_CLONE)
 
-    r = await _graph_runner.run_query("How does refresh token rotation work?", BENCH_REPO_ID)
+    r = await _graph_runner.run_query("How does refresh token rotation work?", await resolve_bench_repo_id())
     print("node sequence:      ", [n["node"] for n in r["nodes"]])
     print("reviewer verdicts:  ", [v["approved"] for v in r["reviewer_verdicts"]])
     print("regeneration_count: ", r["regeneration_count"])

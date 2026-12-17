@@ -1,127 +1,128 @@
 {
-  "measured_at": "2026-12-08T10:47:12.922647+00:00",
+  "measured_at": "2026-12-17T07:16:59.024803+00:00",
   "repo": "0xDevanshh/ForgeAI",
-  "commit": "beeb4f0",
+  "commit": "cef88f4",
   "repo_size": {
-    "source_files": 166,
-    "source_loc": 12883,
-    "analyzer_file_count": 197,
-    "chunks": 545
+    "source_files": 178,
+    "source_loc": 13854,
+    "analyzer_file_count": 216,
+    "chunks": 598
   },
-  "embedding_model_load_s": 3.06103108311072,
+  "embedding_model_load_s": 3.351219875039533,
   "stats": {
     "total_s": {
       "n": 10,
-      "median": 10.230714853969403,
-      "p95": 11.224933916935697,
-      "min": 8.798112458083779,
-      "max": 11.224933916935697
+      "median": 8.649643853888847,
+      "p95": 17.458709083031863,
+      "min": 7.562607332831249,
+      "max": 17.458709083031863
     },
     "clone_parse_chunk_s": {
       "n": 10,
-      "median": 2.739833042025566,
-      "p95": 3.5296080000698566,
-      "min": 2.5296044580172747,
-      "max": 3.5296080000698566
+      "median": 1.8287302079843357,
+      "p95": 8.705364290857688,
+      "min": 1.7240752500947565,
+      "max": 8.705364290857688
     },
     "embed_s": {
       "n": 10,
-      "median": 6.861209332942963,
-      "p95": 8.178583416854963,
-      "min": 5.803050791844726,
-      "max": 8.178583416854963
+      "median": 3.156783687416464,
+      "p95": 3.2802368327975273,
+      "min": 3.128595332847908,
+      "max": 3.2802368327975273
     },
-    "upsert_s": {
+    "store_s": {
       "n": 10,
-      "median": 0.39427639613859355,
-      "p95": 0.4223744999617338,
-      "min": 0.3797636248636991,
-      "max": 0.4223744999617338
+      "median": 3.671965625602752,
+      "p95": 5.504783208016306,
+      "min": 2.2991023750510067,
+      "max": 5.504783208016306
     }
   },
   "runs": [
     {
-      "clone_parse_chunk_s": 2.8339751670137048,
-      "embed_s": 7.049286500085145,
-      "upsert_s": 0.3797636248636991,
-      "total_s": 10.263025291962549,
-      "file_count": 197,
-      "chunk_count": 545
+      "clone_parse_chunk_s": 8.705364290857688,
+      "embed_s": 3.248561584157869,
+      "store_s": 5.504783208016306,
+      "total_s": 17.458709083031863,
+      "file_count": 216,
+      "chunk_count": 598
     },
     {
-      "clone_parse_chunk_s": 3.033586542122066,
-      "embed_s": 7.288049332797527,
-      "upsert_s": 0.4047335002105683,
-      "total_s": 10.726369375130162,
-      "file_count": 197,
-      "chunk_count": 545
+      "clone_parse_chunk_s": 1.811059582978487,
+      "embed_s": 3.128595332847908,
+      "store_s": 2.6229524170048535,
+      "total_s": 7.562607332831249,
+      "file_count": 216,
+      "chunk_count": 598
     },
     {
-      "clone_parse_chunk_s": 2.732882709009573,
-      "embed_s": 6.84937125002034,
-      "upsert_s": 0.38759108283557,
-      "total_s": 9.969845041865483,
-      "file_count": 197,
-      "chunk_count": 545
+      "clone_parse_chunk_s": 1.7781392079778016,
+      "embed_s": 3.1586195828858763,
+      "store_s": 3.768690000055358,
+      "total_s": 8.705448790919036,
+      "file_count": 216,
+      "chunk_count": 598
     },
     {
-      "clone_parse_chunk_s": 3.5296080000698566,
-      "embed_s": 6.709509124979377,
-      "upsert_s": 0.3936928331386298,
-      "total_s": 10.632809958187863,
-      "file_count": 197,
-      "chunk_count": 545
+      "clone_parse_chunk_s": 2.2505295420996845,
+      "embed_s": 3.148660665843636,
+      "store_s": 3.7279425421729684,
+      "total_s": 9.127132750116289,
+      "file_count": 216,
+      "chunk_count": 598
     },
     {
-      "clone_parse_chunk_s": 3.116991665912792,
-      "embed_s": 6.65903825010173,
-      "upsert_s": 0.4223744999617338,
-      "total_s": 10.198404415976256,
-      "file_count": 197,
-      "chunk_count": 545
+      "clone_parse_chunk_s": 1.7240752500947565,
+      "embed_s": 3.14111370802857,
+      "store_s": 3.6159887090325356,
+      "total_s": 8.481177667155862,
+      "file_count": 216,
+      "chunk_count": 598
     },
     {
-      "clone_parse_chunk_s": 2.6437051249668,
-      "embed_s": 8.178583416854963,
-      "upsert_s": 0.4026453751139343,
-      "total_s": 11.224933916935697,
-      "file_count": 197,
-      "chunk_count": 545
+      "clone_parse_chunk_s": 1.7813777080737054,
+      "embed_s": 3.153392917010933,
+      "store_s": 4.957253250060603,
+      "total_s": 9.892023875145242,
+      "file_count": 216,
+      "chunk_count": 598
     },
     {
-      "clone_parse_chunk_s": 2.7467833750415593,
-      "embed_s": 7.213503333041444,
-      "upsert_s": 0.40957820788025856,
-      "total_s": 10.369864915963262,
-      "file_count": 197,
-      "chunk_count": 545
+      "clone_parse_chunk_s": 1.8464008329901844,
+      "embed_s": 3.154947791947052,
+      "store_s": 3.592490291921422,
+      "total_s": 8.593838916858658,
+      "file_count": 216,
+      "chunk_count": 598
     },
     {
-      "clone_parse_chunk_s": 2.6110788751393557,
-      "embed_s": 5.803050791844726,
-      "upsert_s": 0.38398279109969735,
-      "total_s": 8.798112458083779,
-      "file_count": 197,
-      "chunk_count": 545
+      "clone_parse_chunk_s": 1.797560916049406,
+      "embed_s": 3.2032936250325292,
+      "store_s": 2.7295805839821696,
+      "total_s": 7.730435125064105,
+      "file_count": 216,
+      "chunk_count": 598
     },
     {
-      "clone_parse_chunk_s": 2.5296044580172747,
-      "embed_s": 6.320246457820758,
-      "upsert_s": 0.39045841712504625,
-      "total_s": 9.24030933296308,
-      "file_count": 197,
-      "chunk_count": 545
+      "clone_parse_chunk_s": 2.0994437080807984,
+      "embed_s": 3.2802368327975273,
+      "store_s": 2.2991023750510067,
+      "total_s": 7.678782915929332,
+      "file_count": 216,
+      "chunk_count": 598
     },
     {
-      "clone_parse_chunk_s": 2.6495202090591192,
-      "embed_s": 6.873047415865585,
-      "upsert_s": 0.3948599591385573,
-      "total_s": 9.917427584063262,
-      "file_count": 197,
-      "chunk_count": 545
+      "clone_parse_chunk_s": 4.964855624828488,
+      "embed_s": 3.219787959009409,
+      "store_s": 4.8814913330134,
+      "total_s": 13.066134916851297,
+      "file_count": 216,
+      "chunk_count": 598
     }
   ],
-  "qdrant": "http://localhost:6333",
+  "database_host": "ep-proud-wave-ax7ksk6d-pooler.c-4.us-east-2.aws.neon.tech",
+  "rows_stored": 598,
   "machine": {
     "platform": "macOS-26.5.1-arm64-arm-64bit",
     "cpu": "Apple M4",

@@ -12,10 +12,9 @@ cd scripts/metrics
 uv venv --python 3.11 .venv
 uv pip install --python .venv/bin/python -r ../../apps/ai-service/requirements.txt
 git clone https://github.com/0xDevanshh/ForgeAI.git .work/forgeai-full   # commit history for bug/PR agents + citation checks
-./start_qdrant.sh        # leave running in its own terminal
 ```
 
-The scripts read the root `.env`. The LLM scripts need a valid `GROQ_API_KEY` there.
+The scripts read the root `.env`: `DATABASE_URL` (Postgres with pgvector, migrated) for everything, and a valid `GROQ_API_KEY` for the LLM scripts.
 
 ## Run
 
@@ -26,9 +25,9 @@ The scripts read the root `.env`. The LLM scripts need a valid `GROQ_API_KEY` th
 
 | Script | Measures | Calls LLM | Writes to |
 |---|---|---|---|
-| `data_metrics.py` | Repos, files and chunks in Postgres; vectors in Qdrant | no | nothing (read-only) |
-| `bench_indexing.py` | Clone → parse/chunk → embed → upsert, timed per stage | no | local Qdrant |
-| `bench_search.py` | Qdrant-only search, query embedding, and full `search_codebase` latency | no | nothing |
+| `data_metrics.py` | Repos, files, chunks and stored vectors (pgvector rows) in Postgres | no | nothing (read-only) |
+| `bench_indexing.py` | Clone → parse/chunk → embed → store, timed per stage | no | ForgeAI's `CodeChunk` rows (a real re-index) |
+| `bench_search.py` | pgvector query alone, query embedding, and full `search_codebase` latency | no | nothing |
 | `eval_retrieval.py` | File-level and symbol-level hit@5 / hit@8 on `eval_set.json` | no | nothing |
 | `check_incomplete_flag.py` | Whether the "may be incomplete" flag reaches the stream (uses a fake LLM) | no | nothing |
 | `bench_e2e.py` | Question → final answer latency through the full graph, plus time per node | yes | nothing |
@@ -36,7 +35,8 @@ The scripts read the root `.env`. The LLM scripts need a valid `GROQ_API_KEY` th
 
 ## What is (and isn't) measured
 
-- **Qdrant**: a local Qdrant 1.9.7 server on this machine. Search latency is over loopback, not the network hop to Qdrant Cloud. Point the scripts at another server with `METRICS_QDRANT_URL` / `METRICS_QDRANT_API_KEY`.
+- **Database**: `DATABASE_URL` from the root `.env` (Neon), so search latency includes the network round trip from the machine running the script to the database. Override with `METRICS_DATABASE_URL`. The scripts index into and search the real `0xDevanshh/ForgeAI` repo row (chunks need a real repo); override with `METRICS_REPO_ID`.
+- **Earlier results** in `results/` from before the pgvector move were measured against a local Qdrant server; rerun the scripts to replace them.
 - **Embeddings** run on CPU (production installs CPU-only torch). Apple-silicon GPU (MPS) is turned off on purpose.
 - **LangSmith tracing** is off for benchmark runs.
 - **End-to-end** means the ai-service graph only. It excludes the browser → Node hop, Node's Postgres writes and the Socket.IO relay.

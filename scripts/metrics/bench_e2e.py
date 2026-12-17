@@ -12,10 +12,17 @@ Calls the Groq API (GROQ_API_KEY in the root .env).
 
 import argparse
 import asyncio
-import os
 from collections import defaultdict
 
-from _common import BENCH_REPO_ID, FULL_CLONE, configure_for_benchmark, machine_info, save_result, summarize
+from _common import (
+    FULL_CLONE,
+    configure_for_benchmark,
+    database_host,
+    machine_info,
+    resolve_bench_repo_id,
+    save_result,
+    summarize,
+)
 
 configure_for_benchmark()
 
@@ -27,9 +34,10 @@ DEFAULT_QUERY = "How does refresh token rotation work, and what happens if an ol
 
 async def main(runs: int, query: str) -> None:
     use_local_git_for_commits(FULL_CLONE)
+    repo_id = await resolve_bench_repo_id()
     records = []
     for i in range(runs):
-        r = await run_query(query, BENCH_REPO_ID)
+        r = await run_query(query, repo_id)
         records.append(r)
         path = " -> ".join(f"{n['node']}({n['seconds']:.1f}s)" for n in r["nodes"])
         print(f"run {i + 1:2}/{runs}: {r['total_seconds']:.1f}s intent={r['intent']} regen={r['regeneration_count']} {r['error'] or path}")
@@ -54,7 +62,7 @@ async def main(runs: int, query: str) -> None:
         {
             "query": query, "runs_attempted": len(records), "runs_ok": len(ok),
             "models": agent_models.model_dump(), "stats": stats, "records": records,
-            "qdrant": os.environ["QDRANT_URL"], "machine": machine_info(),
+            "database_host": database_host(), "machine": machine_info(),
         },
     )
     print(f"\nok runs: {len(ok)}/{len(records)}")

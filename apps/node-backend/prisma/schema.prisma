@@ -56,9 +56,37 @@ model Repo {
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   indexJobs    IndexJob[]
   chatSessions ChatSession[]
+  codeChunks   CodeChunk[]
 
   @@unique([userId, githubRepoId])
   @@index([userId])
+}
+
+// One embedded chunk of a repo's code (a function, class, method, file
+// summary or fallback block), written and searched by ai-service over raw SQL
+// (apps/ai-service/app/services/vector_store.py, app/tools/rag_search.py) —
+// Prisma only owns the schema here. The embedding needs the pgvector
+// extension, enabled by this table's migration.
+//
+// Search filters by repoId (indexed) and then ranks by exact cosine distance,
+// with no ANN index: exact and fast for the few-thousand-chunk repos this
+// handles. Add an HNSW index only if per-repo chunk counts grow far beyond that.
+model CodeChunk {
+  id        String                     @id @default(dbgenerated("gen_random_uuid()"))
+  repoId    String
+  filePath  String
+  chunkType String // "function" | "class" | "method" | "fallback_block" | "file_summary"
+  name      String?
+  startLine Int
+  endLine   Int
+  language  String
+  content   String                     @db.Text
+  embedding Unsupported("vector(384)") // all-MiniLM-L6-v2 output size
+  createdAt DateTime                   @default(now())
+
+  repo Repo @relation(fields: [repoId], references: [id], onDelete: Cascade)
+
+  @@index([repoId])
 }
 
 enum IndexStatus {

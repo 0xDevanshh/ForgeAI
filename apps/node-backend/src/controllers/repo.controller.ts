@@ -159,10 +159,10 @@ export async function deleteRepo(req: Request, res: Response): Promise<void> {
   // handles their cleanup.
   await prisma.repo.delete({ where: { id } });
 
-  // Fire only after the Postgres delete has actually succeeded, and never
-  // fail the request over this — an orphaned Qdrant collection is a minor
-  // cleanup issue, not a user-facing failure. A periodic cleanup job can
-  // reconcile leftover collections later if this turns out to matter.
+  // onDelete: Cascade on CodeChunk removes the repo's embeddings along with
+  // it. This ai-service call is a belt-and-braces cleanup on top, fired only
+  // after the Postgres delete has succeeded — and never allowed to fail the
+  // request, since by now there is normally nothing left for it to delete.
   try {
     await internalHttpClient.delete(`/internal/collections/${id}`);
   } catch (err) {
