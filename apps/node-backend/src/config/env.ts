@@ -30,6 +30,9 @@ const rawEnvSchema = z.object({
   // sent with Secure (HTTPS only); CORS (middleware/security.ts) still rejects
   // requests from origins outside ALLOWED_ORIGINS.
   COOKIE_SAMESITE: z.enum(["strict", "lax", "none"]).default("strict"),
+  // Path the refresh cookie is scoped to, as the BROWSER sees it. Direct
+  // calls hit /auth/*; behind the web app's /api proxy they hit /api/auth/*.
+  COOKIE_PATH: z.string().startsWith("/").default("/auth"),
   ENCRYPTION_KEY: z
     .string()
     .min(1, "ENCRYPTION_KEY is required")

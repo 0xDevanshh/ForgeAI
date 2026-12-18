@@ -31,9 +31,14 @@ export function setAccessTokenChangeHandler(handler: Listener<string | null> | n
 }
 
 export const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000",
+  // With the proxy on (see next.config.js) requests stay on this origin and
+  // the refresh cookie is first-party; otherwise they go straight to the API.
+  baseURL:
+    process.env.NEXT_PUBLIC_API_PROXY === "true"
+      ? "/api"
+      : (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"),
   // Required for the httpOnly refresh cookie to travel at all — it is scoped
-  // to path=/auth on the API origin.
+  // to COOKIE_PATH (/auth, or /api/auth behind the proxy).
   withCredentials: true,
   timeout: 30_000,
 });
